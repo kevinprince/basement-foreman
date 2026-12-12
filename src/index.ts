@@ -19,7 +19,16 @@ const STATIC: Record<string, [string, string]> = {
 import { FixtureAdd, FixtureFilter, FixturePatch, FixtureStageSet, MaterialFields, MaterialPatch, NoteCreate, TaskCreate, TaskFilter, TaskPatch } from "./schemas";
 
 // ACCESS_TEAM_DOMAIN / ACCESS_AUD: when set, a valid Cloudflare Access login also authorises the web API.
-type Env = { DB: D1Database; PHOTOS: R2Bucket; AUTH_TOKEN: string; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string };
+// TRUSTED_IPS (a secret, kept out of the repo): comma-separated addresses that skip sign-in,
+// matching the Access bypass policy.
+type Env = { DB: D1Database; PHOTOS: R2Bucket; AUTH_TOKEN: string; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; TRUSTED_IPS?: string };
+
+/** The visitor's address if it is one of TRUSTED_IPS. CF-Connecting-IP is set by Cloudflare and can't be forged. */
+function trustedIp(req: Request, list?: string) {
+  const ip = req.headers.get("cf-connecting-ip")?.toLowerCase();
+  if (!ip || !list) return null;
+  return list.split(",").map((s) => s.trim().toLowerCase()).includes(ip) ? ip : null;
+}
 type Ctx = { Bindings: Env; Variables: { store: Store; photos: Photos; actor: string } };
 
 const app = new Hono<Ctx>();
@@ -54,10 +63,11 @@ const api = new Hono<Ctx>();
 
 api.use("*", async (c, next) => {
   const email = await accessUser(c.req.raw, c.env.ACCESS_TEAM_DOMAIN, c.env.ACCESS_AUD);
-  if (!email && !(await authorised(c.env, bearer(c.req.header("authorization"))))) return c.json({ error: "unauthorised" }, 401);
+  const home = email ? null : trustedIp(c.req.raw, c.env.TRUSTED_IPS);
+  if (!email && !home && !(await authorised(c.env, bearer(c.req.header("authorization"))))) return c.json({ error: "unauthorised" }, 401);
   c.set("store", new Store(c.env.DB));
   c.set("photos", new Photos(c.env.DB, c.env.PHOTOS));
-  c.set("actor", (email || c.req.header("x-actor") || "user").slice(0, 50));
+  c.set("actor", (email || c.req.header("x-actor") || (home ? "home" : "user")).slice(0, 50));
   await next();
 });
 

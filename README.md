@@ -27,6 +27,10 @@ in, the browser needs no token, and changes are recorded under the person's emai
 `/mcp` and `/mcp/*` are set as public paths on that app (destination `overrides` with `behavior: public`), so
 Claude's connectors can reach them without signing in. The Worker still requires the access token there.
 
+Your home IP addresses skip sign-in: a bypass policy on the Access app, plus the `TRUSTED_IPS` Worker secret
+(comma-separated, the same addresses) so the web API lets those requests in without an Access identity. If your
+home IP changes, update both: the policy in Zero Trust and `npx wrangler secret put TRUSTED_IPS`.
+
 To let someone else in, add their email to the Home group in Zero Trust → Access → Groups. That group also
 controls `rn-job-watch`.
 
