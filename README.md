@@ -18,6 +18,21 @@ materials. It has a web app for people and an MCP endpoint for Claude (or any MC
 | Materials | Shopping list with quantity, price, vendor and status (needed / ordered / have / installed / returned) |
 | Activity | Who changed what: you, Claude, or any other name an agent passes as `actor` |
 
+## Who can get in
+
+The site sits behind **Cloudflare Access** (team `myio`, Access app `basement-foreman`). People in the
+**Home** Access group sign in with a one-time code sent to their email; the session lasts 30 days. Once signed
+in, the browser needs no token, and changes are recorded under the person's email.
+
+`/mcp` is exempted from Access by a second app (`basement-foreman MCP (token protected)`) so Claude's
+connectors can reach it. The Worker still requires the access token there.
+
+To let someone else in, add their email to the Home group in Zero Trust → Access → Groups. That group also
+controls `rn-job-watch`.
+
+The Worker checks the Access login itself (`src/access.ts`) using `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` in
+`wrangler.jsonc`. When those aren't set, as in local dev, the web app asks for the access token instead.
+
 ## Connecting Claude
 
 Live at **https://reno-tracker.myio.workers.dev**. The MCP endpoint is `https://reno-tracker.myio.workers.dev/mcp`. It needs the access token, sent one of two ways:

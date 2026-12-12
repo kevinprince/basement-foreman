@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BadRequest, NotFound, Store } from "./db";
 import { handleMcp } from "./mcp";
 import { Photos } from "./photos";
+import { accessUser } from "./access";
 import indexHtml from "../public/index.html";
 // @ts-ignore: bundled as text by the wrangler "rules" setting
 import appJs from "../public/app.js";
@@ -17,7 +18,8 @@ const STATIC: Record<string, [string, string]> = {
 };
 import { FixtureAdd, FixtureFilter, FixturePatch, FixtureStageSet, MaterialFields, MaterialPatch, NoteCreate, TaskCreate, TaskFilter, TaskPatch } from "./schemas";
 
-type Env = { DB: D1Database; PHOTOS: R2Bucket; AUTH_TOKEN: string };
+// ACCESS_TEAM_DOMAIN / ACCESS_AUD: when set, a valid Cloudflare Access login also authorises the web API.
+type Env = { DB: D1Database; PHOTOS: R2Bucket; AUTH_TOKEN: string; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string };
 type Ctx = { Bindings: Env; Variables: { store: Store; photos: Photos; actor: string } };
 
 const app = new Hono<Ctx>();
@@ -51,10 +53,11 @@ app.all("/mcp/:token?", async (c) => {
 const api = new Hono<Ctx>();
 
 api.use("*", async (c, next) => {
-  if (!(await authorised(c.env, bearer(c.req.header("authorization"))))) return c.json({ error: "unauthorised" }, 401);
+  const email = await accessUser(c.req.raw, c.env.ACCESS_TEAM_DOMAIN, c.env.ACCESS_AUD);
+  if (!email && !(await authorised(c.env, bearer(c.req.header("authorization"))))) return c.json({ error: "unauthorised" }, 401);
   c.set("store", new Store(c.env.DB));
   c.set("photos", new Photos(c.env.DB, c.env.PHOTOS));
-  c.set("actor", (c.req.header("x-actor") || "user").slice(0, 50));
+  c.set("actor", (email || c.req.header("x-actor") || "user").slice(0, 50));
   await next();
 });
 

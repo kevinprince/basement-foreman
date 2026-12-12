@@ -17,11 +17,16 @@ let view = localStorage.getItem("view") || "overview";
 let allTasks = [];
 
 // ---------- API ----------
-async function api(path, { method = "GET", body } = {}) {
+// Behind Cloudflare Access the browser is already signed in and no token is needed;
+// otherwise the access token is asked for once and kept in this browser.
+function authHeaders() {
   const token = localStorage.getItem("token");
+  return token ? { authorization: `Bearer ${token}`, "x-actor": localStorage.getItem("actor") || "user" } : {};
+}
+async function api(path, { method = "GET", body } = {}) {
   const res = await fetch(`/api${path}`, {
     method,
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-actor": localStorage.getItem("actor") || "user" },
+    headers: { ...authHeaders(), "content-type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (res.status === 401) { await login(); return api(path, { method, body }); }
@@ -179,7 +184,7 @@ async function renderMaterials(main) {
 const blobUrls = new Map();
 async function photoSrc(p) {
   if (!blobUrls.has(p.id)) {
-    const res = await fetch(p.url, { headers: { authorization: `Bearer ${localStorage.getItem("token")}` } });
+    const res = await fetch(p.url, { headers: authHeaders() });
     blobUrls.set(p.id, URL.createObjectURL(await res.blob()));
   }
   return blobUrls.get(p.id);
@@ -222,7 +227,7 @@ function takePhoto(links, done) {
       for (const [k, v] of Object.entries(links)) if (v != null) form.append(k, v);
       if (w) { form.append("width", w); form.append("height", h); }
       const res = await fetch("/api/photos", { method: "POST", body: form,
-        headers: { authorization: `Bearer ${localStorage.getItem("token")}`, "x-actor": localStorage.getItem("actor") || "user" } });
+        headers: authHeaders() });
       if (!res.ok) { toast((await res.json()).error || "Upload failed"); return; }
     }
     toast(files.length > 1 ? `${files.length} photos saved` : "Photo saved");
@@ -482,7 +487,6 @@ for (const id of ["#f-area", "#f-trade", "#f-ready", "#f-closed"]) $(id).onchang
 window.addEventListener("focus", () => { if (!document.querySelector("dialog[open]")) render(); });
 
 (async () => {
-  if (!localStorage.getItem("token")) await login();
   await refreshValues();
   render();
 })();

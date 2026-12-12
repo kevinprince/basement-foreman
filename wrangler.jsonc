@@ -8,6 +8,10 @@
     { "binding": "DB", "database_name": "reno", "database_id": "e6db9bf7-8939-47dd-bb77-d5aa749135ff", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "reno-photos" }],
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "myio.cloudflareaccess.com",
+    "ACCESS_AUD": "3eb4da29c0088ac1c449419b968f8f8163f457a3aeead145f13398c021b7b2e1"
+  },
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true }
