@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basement renovation</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>Basement renovation</h1>
+  <nav>
+    <button data-view="overview" class="active">Overview</button>
+    <button data-view="board">Board</button>
+    <button data-view="list">List</button>
+    <button data-view="checkoff">Checkoff</button>
+    <button data-view="photos">Photos</button>
+    <button data-view="materials">Materials</button>
+    <button data-view="activity">Activity</button>
+  </nav>
+  <button id="new-task" class="primary">+ Task</button>
+</header>
+
+<section id="filters" class="filters" hidden>
+  <input id="f-q" type="search" placeholder="Search…">
+  <select id="f-area"><option value="">All areas</option></select>
+  <select id="f-trade"><option value="">All trades</option></select>
+  <label><input id="f-ready" type="checkbox"> Ready to start</label>
+  <label><input id="f-closed" type="checkbox"> Show done</label>
+</section>
+
+<main id="main"></main>
+
+<dialog id="task-dialog">
+  <form id="task-form" method="dialog">
+    <div class="dlg-head">
+      <input name="title" placeholder="Task title" required class="title-input">
+      <button type="button" class="ghost" data-close>✕</button>
+    </div>
+    <div class="grid">
+      <label>Status<select name="status"></select></label>
+      <label>Area<input name="area" list="dl-area"></label>
+      <label>Trade<input name="trade" list="dl-trade"></label>
+      <label>Parent task<select name="parent_id"></select></label>
+      <label>Est. cost<input name="estimated_cost" type="number" step="0.01" min="0"></label>
+      <label>Actual cost<input name="actual_cost" type="number" step="0.01" min="0"></label>
+    </div>
+    <label class="blocked-row">Blocked because<input name="blocked_reason"></label>
+    <label>Description<textarea name="description" rows="4"></textarea></label>
+    <label>Depends on (must be done first)<select name="depends_on" multiple size="5"></select></label>
+    <div id="task-extra"></div>
+    <div class="dlg-foot">
+      <button type="button" id="delete-task" class="danger">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" class="ghost" data-close>Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="material-dialog">
+  <form id="material-form" method="dialog">
+    <div class="dlg-head">
+      <input name="name" placeholder="Material" required class="title-input">
+      <button type="button" class="ghost" data-close>✕</button>
+    </div>
+    <div class="grid">
+      <label>Status<select name="status"></select></label>
+      <label>For task<select name="task_id"></select></label>
+      <label>Quantity<input name="quantity" type="number" step="any" min="0"></label>
+      <label>Unit<input name="unit" placeholder="sheets, ft, box…"></label>
+      <label>Unit cost<input name="unit_cost" type="number" step="0.01" min="0"></label>
+      <label>Total cost<input name="total_cost" type="number" step="0.01" min="0" placeholder="auto"></label>
+      <label>Vendor<input name="vendor"></label>
+      <label>Link<input name="url" type="url"></label>
+    </div>
+    <label>Notes<textarea name="notes" rows="2"></textarea></label>
+    <div class="dlg-foot">
+      <button type="button" id="delete-material" class="danger">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" class="ghost" data-close>Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="fixture-dialog">
+  <form id="fixture-form" method="dialog">
+    <div class="dlg-head"><h2 style="margin:0;flex:1;font-size:17px">Add checkoff items</h2><button type="button" class="ghost" data-close>✕</button></div>
+    <div class="grid">
+      <label>Room<input name="area" list="dl-area" required></label>
+      <label>What<input name="type" list="dl-ftype" required placeholder="outlet, switch, light…"></label>
+      <label>How many<input name="count" type="number" min="1" max="50" value="1" required></label>
+    </div>
+    <label>Where (optional)<input name="location" placeholder="e.g. north wall, by the bar"></label>
+    <div class="dlg-foot"><span class="spacer"></span><button type="button" class="ghost" data-close>Cancel</button><button class="primary">Add</button></div>
+  </form>
+</dialog>
+
+<dialog id="photo-dialog">
+  <form id="photo-form" method="dialog">
+    <div class="dlg-head"><span class="spacer"></span><button type="button" class="ghost" data-close>✕</button></div>
+    <img id="photo-full" alt="">
+    <div id="photo-meta" class="why"></div>
+    <label>Caption<input name="caption"></label>
+    <div class="dlg-foot"><button type="button" id="delete-photo" class="danger">Delete</button><span class="spacer"></span><button class="primary">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="login-dialog">
+  <form id="login-form" method="dialog">
+    <h2>Sign in</h2>
+    <p>Enter the access token for this tracker.</p>
+    <input name="token" type="password" required autocomplete="current-password">
+    <div class="dlg-foot"><span class="spacer"></span><button class="primary">Continue</button></div>
+  </form>
+</dialog>
+
+<datalist id="dl-area"></datalist><datalist id="dl-ftype"></datalist><datalist id="dl-trade"></datalist>
+<div id="toast" hidden></div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
