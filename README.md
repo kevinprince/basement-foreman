@@ -24,8 +24,8 @@ The site sits behind **Cloudflare Access** (team `myio`, Access app `basement-fo
 **Home** Access group sign in with a one-time code sent to their email; the session lasts 30 days. Once signed
 in, the browser needs no token, and changes are recorded under the person's email.
 
-`/mcp` is exempted from Access by a second app (`basement-foreman MCP (token protected)`) so Claude's
-connectors can reach it. The Worker still requires the access token there.
+`/mcp` and `/mcp/*` are set as public paths on that app (destination `overrides` with `behavior: public`), so
+Claude's connectors can reach them without signing in. The Worker still requires the access token there.
 
 To let someone else in, add their email to the Home group in Zero Trust → Access → Groups. That group also
 controls `rn-job-watch`.
