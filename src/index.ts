@@ -3,9 +3,21 @@ import { z } from "zod";
 import { BadRequest, NotFound, Store } from "./db";
 import { handleMcp } from "./mcp";
 import { Photos } from "./photos";
+import indexHtml from "../public/index.html";
+// @ts-ignore: bundled as text by the wrangler "rules" setting
+import appJs from "../public/app.js";
+import appCss from "../public/app.css";
+
+// The web app is three small files, bundled into the Worker.
+const STATIC: Record<string, [string, string]> = {
+  "/": [indexHtml, "text/html; charset=utf-8"],
+  "/index.html": [indexHtml, "text/html; charset=utf-8"],
+  "/app.js": [appJs, "text/javascript; charset=utf-8"],
+  "/app.css": [appCss, "text/css; charset=utf-8"],
+};
 import { FixtureAdd, FixtureFilter, FixturePatch, FixtureStageSet, MaterialFields, MaterialPatch, NoteCreate, TaskCreate, TaskFilter, TaskPatch } from "./schemas";
 
-type Env = { DB: D1Database; PHOTOS: R2Bucket; ASSETS: Fetcher; AUTH_TOKEN: string };
+type Env = { DB: D1Database; PHOTOS: R2Bucket; AUTH_TOKEN: string };
 type Ctx = { Bindings: Env; Variables: { store: Store; photos: Photos; actor: string } };
 
 const app = new Hono<Ctx>();
@@ -142,7 +154,11 @@ api.delete("/materials/:id", async (c) => c.json(await c.var.store.deleteMateria
 
 app.route("/api", api);
 
-// Everything else is the static web UI.
-app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));
+// Everything else is the web app.
+app.get("*", (c) => {
+  const file = STATIC[new URL(c.req.url).pathname];
+  if (!file) return c.text("Not found", 404);
+  return new Response(file[0], { headers: { "content-type": file[1], "cache-control": "no-cache" } });
+});
 
 export default app;

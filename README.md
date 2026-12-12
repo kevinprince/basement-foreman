@@ -5,7 +5,7 @@ materials. It has a web app for people and an MCP endpoint for Claude (or any MC
 
 - **D1** (SQLite) stores tasks, checklists, checkoff items, notes, materials and the change history.
 - **R2** stores the photos.
-- The web app is plain HTML/JS in `public/`, served by the same Worker.
+- The web app is plain HTML/JS in `public/`, bundled into the Worker as text (see `rules` in `wrangler.jsonc`), so there is no separate asset upload.
 
 ## What's in it
 
@@ -20,10 +20,10 @@ materials. It has a web app for people and an MCP endpoint for Claude (or any MC
 
 ## Connecting Claude
 
-The MCP endpoint is `https://<worker-url>/mcp`. It needs the access token, sent one of two ways:
+Live at **https://reno-tracker.myio.workers.dev**. The MCP endpoint is `https://reno-tracker.myio.workers.dev/mcp`. It needs the access token, sent one of two ways:
 
-- **Claude Code:** `claude mcp add --transport http reno https://<worker-url>/mcp --header "Authorization: Bearer <token>"`
-- **Clients that can't send headers** (e.g. a claude.ai custom connector): use `https://<worker-url>/mcp/<token>` as the URL.
+- **Claude Code:** `claude mcp add --transport http reno https://reno-tracker.myio.workers.dev/mcp --header "Authorization: Bearer <token>"`
+- **Clients that can't send headers** (e.g. a claude.ai custom connector): use `https://reno-tracker.myio.workers.dev/mcp/<token>` as the URL.
   Treat that URL like a password.
 
 Claude's tools: `get_overview`, `list_tasks`, `get_task`, `create_task(s)`, `update_task`, `delete_task`,
